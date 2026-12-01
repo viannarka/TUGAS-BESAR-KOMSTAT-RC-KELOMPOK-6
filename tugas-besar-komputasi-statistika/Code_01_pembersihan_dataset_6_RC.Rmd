@@ -1,0 +1,92 @@
+---
+title: "Pembersihan dataset BPS Lampung 2025"
+output: html_document
+---
+
+Unduh kedua CSV BPS dari Google Drive. Buka Rmd ini di RStudio, lalu pilih **Run → Run All**. Pilih CSV TPT pada jendela pertama dan CSV kemiskinan pada jendela kedua. Kode memakai lokasi kedua file yang kamu pilih.
+
+## Baca dan selaraskan kedua tabel BPS
+
+```{r baca-data}
+# Buka pemilih file di perangkat pengguna. Judul dialog menunjukkan CSV yang diminta.
+pilih_csv <- function(judul) {
+  message(judul)
+  if (requireNamespace("rstudioapi", quietly = TRUE) && rstudioapi::isAvailable()) {
+    lokasi <- rstudioapi::selectFile(caption = judul, filter = "CSV (*.csv)")
+    if (!length(lokasi) || is.na(lokasi) || !nzchar(lokasi)) stop("Pemilihan CSV dibatalkan.")
+    return(lokasi)
+  }
+  file.choose()
+}
+
+# Baca tabel TPT dengan melewati tiga baris judul dari BPS.
+csv_tpt <- pilih_csv("Pilih dataset TPT (pengangguran)")
+tpt <- read.csv(
+  csv_tpt,
+  skip = 3, header = FALSE, col.names = c("Wilayah", "TPT"), fileEncoding = "UTF-8-BOM"
+)
+
+knitr::kable(head(tpt, 4), caption = "Cuplikan tabel sumber TPT 2025")
+
+# Rapikan spasi di tepi nama sebelum menyisihkan baris agregat provinsi.
+tpt$Wilayah <- trimws(tpt$Wilayah)
+tpt_prov <- tpt$TPT[tpt$Wilayah == "Provinsi Lampung"]
+tpt <- tpt[tpt$Wilayah != "Provinsi Lampung", ]
+
+# Baca tabel kemiskinan dan pertahankan nama kolom aslinya dari BPS.
+csv_miskin <- pilih_csv("Pilih dataset persentase penduduk miskin")
+miskin <- read.csv(
+  csv_miskin,
+  check.names = FALSE, fileEncoding = "UTF-8-BOM"
+)
+
+knitr::kable(head(miskin[c("Kabupaten/Kota", "Persentase Penduduk Miskin - Maret")], 4),
+             caption = "Kolom yang dipakai dari tabel kemiskinan BPS")
+
+# Pilih nama wilayah dan persentase penduduk miskin pada Maret 2025.
+miskin_clean <- data.frame(
+  Wilayah = trimws(miskin[["Kabupaten/Kota"]]),
+  Kemiskinan = miskin[["Persentase Penduduk Miskin - Maret"]]
+)
+
+# Sisihkan agregat provinsi dan samakan penulisan nama dengan tabel TPT.
+miskin_prov <- miskin_clean$Kemiskinan[miskin_clean$Wilayah == "Lampung"]
+miskin_clean <- miskin_clean[miskin_clean$Wilayah != "Lampung", ]
+nama_asal <- miskin_clean$Wilayah
+miskin_clean$Wilayah <- gsub("^Kota[[:space:]]+", "", miskin_clean$Wilayah)
+miskin_clean$Wilayah <- trimws(gsub("Tulangbawang", "Tulang Bawang", miskin_clean$Wilayah, fixed = TRUE))
+padanan <- data.frame(Sumber = nama_asal, Hasil = miskin_clean$Wilayah)
+knitr::kable(subset(padanan, Sumber != Hasil), caption = "Nama yang diselaraskan sebelum penggabungan")
+```
+
+## Periksa dan simpan 15 wilayah
+
+```{r gabungkan}
+# Pastikan setiap sumber berisi 15 nama unik dengan cakupan wilayah yang sama.
+stopifnot(
+  "Tabel TPT harus berisi 15 wilayah unik" = nrow(tpt) == 15L && !anyDuplicated(tpt$Wilayah),
+  "Tabel kemiskinan harus berisi 15 wilayah unik" = nrow(miskin_clean) == 15L && !anyDuplicated(miskin_clean$Wilayah),
+  "Nama wilayah kedua tabel harus cocok" = setequal(tpt$Wilayah, miskin_clean$Wilayah)
+)
+
+# Gabungkan indikator dan pertahankan urutan abjad untuk masukan K-Means.
+data_lampung <- merge(tpt, miskin_clean, by = "Wilayah", sort = TRUE)
+
+# Tolak data yang kehilangan nilai atau memuat indikator selain angka.
+stopifnot(
+  "TPT dan kemiskinan harus berupa angka yang lengkap" =
+    is.numeric(data_lampung$TPT) && is.numeric(data_lampung$Kemiskinan) &&
+    all(is.finite(data_lampung$TPT)) && all(is.finite(data_lampung$Kemiskinan))
+)
+
+# Simpan angka provinsi terpisah agar tabel kabupaten/kota tetap berisi 15 baris.
+stopifnot(length(tpt_prov) == 1L, length(miskin_prov) == 1L,
+          is.finite(tpt_prov), is.finite(miskin_prov))
+write.csv(data.frame(TPT = tpt_prov, Kemiskinan = miskin_prov),
+          "pembanding_provinsi.csv", row.names = FALSE)
+
+# Simpan 15 wilayah tanpa kolom nomor baris tambahan.
+write.csv(data_lampung, "data_lampung_gabungan.csv", row.names = FALSE)
+message("Hasil pembersihan tersimpan di: ", getwd())
+knitr::kable(data_lampung)
+```
