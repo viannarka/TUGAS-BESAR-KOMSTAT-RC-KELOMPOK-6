@@ -35,8 +35,7 @@ TUGAS-BESAR-KOMSTAT-RC-KELOMPOK-6/
     │       ├── data_lampung_gabungan.csv
     │       ├── data_lampung_berlabel.csv
     │       ├── pembanding_provinsi.csv
-    │       ├── Grafik/
-    │       └── Interaktif/
+    │       └── Grafik/
     ├── Code_01_pembersihan_dataset_6_RC.Rmd
     ├── Code_02_kmeans_visualisasi_6_RC.Rmd
     ├── Laporan_6_RC.pdf
@@ -67,7 +66,7 @@ Video dokumentasi kelompok menampilkan proses pengerjaan kode, penyusunan lapora
 
 1. Unduh repositori, jadikan folder `tugas-besar-komputasi-statistika/` sebagai direktori kerja RStudio, lalu buka `Code_01_pembersihan_dataset_6_RC.Rmd` di RStudio. Pilih **Run → Run All**, lalu pilih CSV TPT dan CSV kemiskinan dari `Dataset/` sesuai urutan permintaan.
 2. Buka `Code_02_kmeans_visualisasi_6_RC.Rmd` dan pilih **Run → Run All**. Gunakan direktori kerja yang sama agar hasil pembersihan terbaca otomatis.
-3. CSV hasil eksekusi tersimpan di direktori kerja dan grafik di `04_outputs/`. Untuk melihat grafik interaktif yang sudah disertakan, unduh seluruh folder `Dataset/output/Interaktif/`, lalu buka file HTML di browser.
+3. CSV hasil eksekusi tersimpan di direktori kerja dan grafik di `04_outputs/`. Grafik statis dan peta untuk pengumpulan tersedia di `Dataset/output/Grafik/`.
 
 ## 🧹 Hasil Dataset
 
